@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vidéothèque">
+<link rel="apple-touch-icon" href="video-icon-180.png">
+<link rel="icon" href="video-icon-180.png">
+<title>Vidéothèque</title>
+<style>
+  :root {
+    --bg:#0B0D12; --bg2:#12151D; --card:#171B25; --line:#232838; --ink:#F2F4F8; --muted:#8B93A7;
+    --acc:#FF5A4E; --acc2:#FF8A3D; --gold:#FFC94A; --ok:#34D399;
+    --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg); }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); overflow-x:hidden;
+         font-family:-apple-system,"SF Pro Display",system-ui,"Segoe UI",sans-serif; -webkit-user-select:none; user-select:none;
+         padding-bottom:calc(var(--bot) + 110px); }
+  input { -webkit-user-select:text; user-select:text; }
+  button, input, select { font-family:inherit; color:inherit; }
+  button { cursor:pointer; }
+  .hide { display:none !important; }
+  body.lock { overflow:hidden; }
+
+  /* Démarrage */
+  #splash { position:fixed; inset:0; z-index:300; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+            transition:opacity .5s, transform .6s cubic-bezier(.7,0,.3,1); }
+  #splash .logo { width:96px; height:96px; border-radius:26px; background:linear-gradient(140deg,var(--acc2),var(--acc)); display:flex; align-items:center; justify-content:center;
+                  box-shadow:0 20px 50px rgba(255,90,78,.45); animation:spop .8s cubic-bezier(.2,1.5,.4,1) both; }
+  #splash .logo svg { width:44px; height:44px; margin-left:6px; }
+  #splash b { font-size:26px; letter-spacing:-.02em; animation:rise .6s .25s both; }
+  #splash.go { opacity:0; transform:scale(1.08); pointer-events:none; }
+
+  /* En-tête */
+  header { position:sticky; top:0; z-index:40; padding:calc(var(--top) + 10px) 16px 10px; background:rgba(11,13,18,.82); transition:box-shadow .3s; }
+  @supports (backdrop-filter:blur(1px)) { header { backdrop-filter:blur(20px) saturate(1.6); -webkit-backdrop-filter:blur(20px) saturate(1.6); } }
+  header.sc { box-shadow:0 1px 0 var(--line); }
+  .hrow { display:flex; align-items:center; gap:10px; }
+  h1 { flex:1; margin:0; font-size:32px; font-weight:800; letter-spacing:-.03em; transition:font-size .3s; }
+  header.sc h1 { font-size:24px; }
+  .hb { width:40px; height:40px; border:0; border-radius:13px; background:var(--card); display:flex; align-items:center; justify-content:center; transition:transform .15s, background .2s; }
+  .hb:active { transform:scale(.88); }
+  .hb svg { width:20px; height:20px; }
+  .hb.on { background:var(--acc); }
+  #meter { position:relative; width:40px; height:40px; }
+  #meter svg { width:40px; height:40px; transform:rotate(-90deg); }
+  #meter circle { fill:none; stroke-width:4; }
+  #meter .tr { stroke:var(--card); }
+  #meter .fg { stroke:var(--acc); stroke-linecap:round; transition:stroke-dashoffset 1s cubic-bezier(.2,.9,.3,1); }
+  #meter span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; }
+  #sub { margin:2px 0 10px; color:var(--muted); font-size:14px; font-weight:500; }
+  .search { position:relative; }
+  .search input { width:100%; font-size:16px; padding:12px 14px 12px 40px; border:0; border-radius:14px; background:var(--card); outline:none; transition:box-shadow .2s; }
+  .search input:focus { box-shadow:0 0 0 2px var(--acc); }
+  .search svg { position:absolute; left:13px; top:50%; width:18px; height:18px; transform:translateY(-50%); color:var(--muted); }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:none; border:0; border-radius:999px; padding:8px 14px; font-size:14px; font-weight:700; background:var(--card); color:var(--ink); transition:transform .15s, background .25s; display:flex; align-items:center; gap:6px; }
+  .chip:active { transform:scale(.92); }
+  .chip.on { background:var(--ink); color:var(--bg); }
+  .chip i { font-style:normal; font-size:12px; opacity:.6; }
+  .chip.add { background:none; border:1.5px dashed var(--line); color:var(--muted); }
+  .tools { display:flex; align-items:center; gap:8px; padding:10px 16px 0; }
+  .tools .cnt { flex:1; color:var(--muted); font-size:13px; font-weight:600; }
+  .sel { font-size:13px; font-weight:700; border:0; border-radius:10px; padding:8px 10px; background:var(--card); -webkit-appearance:none; appearance:none; }
+  .seg { display:flex; background:var(--card); border-radius:10px; padding:3px; }
+  .seg button { border:0; background:none; width:32px; height:28px; border-radius:8px; color:var(--muted); display:flex; align-items:center; justify-content:center; }
+  .seg button.on { background:var(--line); color:var(--ink); }
+  .seg svg { width:16px; height:16px; }
+
+  /* Grille */
+  main { padding:12px 16px 0; }
+  .grp { margin:16px 2px 10px; font-size:15px; font-weight:800; color:var(--ink); display:flex; align-items:baseline; gap:8px; }
+  .grp i { font-style:normal; color:var(--muted); font-size:13px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  @media (min-width:600px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  @media (min-width:900px) { .grid { grid-template-columns:repeat(4,1fr); } }
+  .v { position:relative; border-radius:18px; overflow:hidden; background:var(--card); aspect-ratio:9/12; transition:transform .25s cubic-bezier(.2,.9,.3,1), box-shadow .25s;
+       -webkit-touch-callout:none; content-visibility:auto; contain-intrinsic-size:200px 260px; }
+  .v.in { animation:rise .55s cubic-bezier(.2,.9,.3,1) both; animation-delay:calc(var(--i) * 35ms); }
+  .v:active { transform:scale(.96); }
+  .v .th { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .4s, transform .6s; }
+  .v .th.ok { opacity:1; }
+  .v .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(140deg,#1d2230,#141822); color:var(--muted); }
+  .v .ph svg { width:34px; height:34px; opacity:.5; }
+  .v .sh { position:absolute; left:0; right:0; bottom:0; height:60%; background:linear-gradient(transparent,rgba(0,0,0,.78)); pointer-events:none; }
+  .v .meta { position:absolute; left:10px; right:10px; bottom:9px; }
+  .v .t { font-size:13.5px; font-weight:700; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-shadow:0 1px 3px rgba(0,0,0,.5); }
+  .v .d { position:absolute; top:8px; right:8px; font-size:12px; font-weight:800; padding:3px 7px; border-radius:8px; background:rgba(0,0,0,.55); font-variant-numeric:tabular-nums; }
+  @supports (backdrop-filter:blur(1px)) { .v .d { backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); } }
+  .v .fav { position:absolute; top:8px; left:8px; font-size:16px; filter:drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+  .v .pr { position:absolute; left:0; bottom:0; height:3px; background:var(--acc); border-radius:0 2px 2px 0; }
+  .v .new { position:absolute; top:8px; left:8px; font-size:10.5px; font-weight:900; letter-spacing:.04em; padding:3px 7px; border-radius:7px; background:var(--acc); }
+  .v .ck { position:absolute; top:8px; left:8px; width:26px; height:26px; border-radius:50%; border:2px solid #fff; background:rgba(0,0,0,.3); display:none; align-items:center; justify-content:center; transition:background .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+  .v .ck svg { width:15px; height:15px; opacity:0; }
+  body.selecting .v .ck { display:flex; }
+  body.selecting .v .fav, body.selecting .v .new { display:none; }
+  .v.sel .ck { background:var(--acc); border-color:var(--acc); transform:scale(1.1); }
+  .v.sel .ck svg { opacity:1; }
+  .v.sel { transform:scale(.93); box-shadow:0 0 0 3px var(--acc); }
+  .v .busy { position:absolute; inset:0; background:rgba(11,13,18,.7); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; font-size:12px; font-weight:700; color:var(--muted); }
+  .ring { width:30px; height:30px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--acc); animation:spin .8s linear infinite; }
+
+  /* Vue liste */
+  .grid.list { grid-template-columns:1fr; gap:8px; }
+  .grid.list .v { aspect-ratio:auto; height:84px; display:flex; background:var(--card); }
+  .grid.list .v .th, .grid.list .v .ph { position:relative; inset:auto; width:120px; height:84px; flex:none; }
+  .grid.list .v .sh { display:none; }
+  .grid.list .v .meta { position:static; flex:1; padding:12px; display:flex; flex-direction:column; justify-content:center; gap:4px; min-width:0; }
+  .grid.list .v .t { text-shadow:none; font-size:15px; }
+  .grid.list .v .info { display:block; }
+  .grid.list .v .d { top:auto; bottom:6px; right:auto; left:66px; }
+  .v .info { display:none; font-size:12.5px; color:var(--muted); font-weight:600; }
+
+  /* Vide */
+  .empty { text-align:center; padding:70px 24px 20px; color:var(--muted); animation:rise .6s both; }
+  .empty .art { position:relative; width:120px; height:120px; margin:0 auto 18px; }
+  .empty .art div { position:absolute; width:76px; height:96px; border-radius:16px; background:var(--card); border:1px solid var(--line); left:22px; top:12px; }
+  .empty .art div:nth-child(1) { transform:rotate(-14deg) translateX(-26px); animation:fan1 3s ease-in-out infinite; }
+  .empty .art div:nth-child(2) { transform:rotate(12deg) translateX(26px); animation:fan2 3s ease-in-out infinite; }
+  .empty .art div:nth-child(3) { background:linear-gradient(140deg,var(--acc2),var(--acc)); border:0; display:flex; align-items:center; justify-content:center; box-shadow:0 14px 30px rgba(255,90,78,.35); animation:float 3s ease-in-out infinite; }
+  .empty .art svg { width:30px; height:30px; margin-left:4px; }
+  .empty b { display:block; font-size:21px; color:var(--ink); margin-bottom:6px; }
+  .empty p { margin:0 0 18px; line-height:1.5; }
+  .btn { border:0; border-radius:15px; padding:13px 20px; font-size:15px; font-weight:800; background:var(--acc); color:#fff; box-shadow:0 10px 24px rgba(255,90,78,.35); transition:transform .15s; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .btn:active { transform:scale(.95); }
+  .btn.alt { background:var(--card); box-shadow:none; color:var(--ink); }
+  .btn.red { background:#2A1517; color:#FF6B60; box-shadow:none; }
+  .btn svg { width:18px; height:18px; }
+
+  /* Bouton importer */
+  #fab { position:fixed; right:18px; bottom:calc(var(--bot) + 20px); z-index:45; height:58px; padding:0 22px 0 18px; border:0; border-radius:29px; color:#fff; font-size:16px; font-weight:800;
+         background:linear-gradient(140deg,var(--acc2),var(--acc)); box-shadow:0 14px 34px rgba(255,90,78,.5); display:flex; align-items:center; gap:8px;
+         transition:transform .45s cubic-bezier(.3,1.3,.5,1); animation:pop .6s .3s cubic-bezier(.2,1.5,.4,1) both; }
+  #fab:active { transform:scale(.9); }
+  #fab svg { width:24px; height:24px; }
+  body.selecting #fab, body.lock #fab { transform:translateY(160%); }
+
+  /* Barre de sélection */
+  #selbar { position:fixed; left:12px; right:12px; bottom:calc(var(--bot) + 14px); z-index:46; display:flex; align-items:center; gap:6px; padding:8px; border-radius:22px;
+            background:rgba(30,35,48,.92); box-shadow:0 16px 40px rgba(0,0,0,.5); transform:translateY(170%); transition:transform .45s cubic-bezier(.3,1.25,.5,1); }
+  @supports (backdrop-filter:blur(1px)) { #selbar { backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); } }
+  body.selecting #selbar { transform:none; }
+  #selbar .n { flex:1; padding-left:10px; font-weight:800; font-size:15px; }
+  #selbar button { border:0; background:var(--line); width:46px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; transition:transform .15s; }
+  #selbar button:active { transform:scale(.88); }
+  #selbar button svg { width:21px; height:21px; }
+  #selbar button.del { background:#3A1A1C; color:#FF6B60; }
+  #selbar button:disabled { opacity:.35; }
+
+  /* Lecteur */
+  #player { position:fixed; inset:0; z-index:100; background:#000; display:flex; flex-direction:column; visibility:hidden; }
+  #player.on { visibility:visible; }
+  #player .stage { position:relative; flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden; touch-action:pan-y; }
+  #pv { width:100%; height:100%; object-fit:contain; background:#000; }
+  #player .ptop { position:absolute; top:0; left:0; right:0; z-index:3; display:flex; align-items:center; gap:10px; padding:calc(var(--top) + 8px) 12px 30px;
+                  background:linear-gradient(rgba(0,0,0,.7),transparent); transition:opacity .3s; }
+  #player .ptop b { flex:1; font-size:16px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pb { width:42px; height:42px; flex:none; border:0; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; display:flex; align-items:center; justify-content:center; transition:transform .15s, background .2s; }
+  .pb:active { transform:scale(.85); }
+  .pb svg { width:21px; height:21px; }
+  #player .pbot { position:relative; z-index:3; display:flex; justify-content:space-around; align-items:center; padding:12px 10px calc(var(--bot) + 12px); background:#000; }
+  #player .pbot .pb { width:auto; height:auto; padding:8px 10px; border-radius:14px; background:none; flex-direction:column; gap:4px; font-size:11px; font-weight:700; color:#cfd3dc; }
+  #player .pbot .pb svg { width:23px; height:23px; }
+  #player .pbot .pb.on { color:var(--acc); }
+  #player .nav { position:absolute; top:50%; z-index:2; transform:translateY(-50%); opacity:.0; transition:opacity .3s; }
+  #player .nav.l { left:10px; } #player .nav.r { right:10px; }
+  #player.chrome .nav { opacity:1; }
+  #player:not(.chrome) .ptop { opacity:0; pointer-events:none; }
+  .pin-anim { animation:zoomin .45s cubic-bezier(.2,.9,.3,1); }
+  .pslide-l { animation:slideL .35s cubic-bezier(.2,.9,.3,1); }
+  .pslide-r { animation:slideR .35s cubic-bezier(.2,.9,.3,1); }
+  #player.closing { animation:fadeout .25s forwards; }
+  #pinfo { position:absolute; left:12px; right:12px; bottom:12px; z-index:4; background:rgba(20,24,33,.94); border-radius:18px; padding:14px 16px; font-size:14px;
+           transform:translateY(130%); transition:transform .4s cubic-bezier(.3,1.2,.5,1); }
+  #pinfo.on { transform:none; }
+  #pinfo div { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px solid var(--line); }
+  #pinfo div:last-child { border:0; }
+  #pinfo span:first-child { color:var(--muted); }
+  #pinfo span:last-child { font-weight:700; text-align:right; }
+  #resume { position:absolute; left:50%; top:calc(var(--top) + 70px); z-index:4; transform:translateX(-50%); background:rgba(255,255,255,.95); color:#111; border:0; border-radius:14px;
+            padding:10px 16px; font-weight:800; font-size:14px; box-shadow:0 10px 24px rgba(0,0,0,.4); animation:pop .4s cubic-bezier(.2,1.5,.4,1); }
+
+  /* Feuilles (menus du bas) */
+  #scrim { position:fixed; inset:0; z-index:150; background:rgba(0,0,0,.55); opacity:0; pointer-events:none; transition:opacity .3s; }
+  #scrim.on { opacity:1; pointer-events:auto; }
+  #sheet { position:fixed; left:0; right:0; bottom:0; z-index:151; background:var(--bg2); border-radius:26px 26px 0 0; padding:10px 16px calc(var(--bot) + 18px);
+           transform:translateY(105%); transition:transform .42s cubic-bezier(.3,1.15,.5,1); max-height:80vh; overflow-y:auto; }
+  #sheet.on { transform:none; }
+  #sheet .grab { width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 14px; }
+  #sheet h3 { margin:0 0 4px; font-size:19px; }
+  #sheet p { margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.45; }
+  #sheet .opt { width:100%; display:flex; align-items:center; gap:12px; border:0; background:var(--card); border-radius:14px; padding:14px; margin-bottom:8px; font-size:16px; font-weight:700; text-align:left; transition:transform .12s; }
+  #sheet .opt:active { transform:scale(.98); }
+  #sheet .opt i { font-style:normal; font-size:20px; width:26px; text-align:center; }
+  #sheet .opt.on { box-shadow:0 0 0 2px var(--acc); }
+  #sheet .opt .r { margin-left:auto; color:var(--muted); font-size:13px; }
+  #sheet input[type=text] { width:100%; font-size:17px; padding:14px; border:0; border-radius:14px; background:var(--card); outline:none; margin-bottom:12px; }
+  #sheet input[type=text]:focus { box-shadow:0 0 0 2px var(--acc); }
+  #sheet .row { display:flex; gap:8px; }
+  #sheet .row .btn { flex:1; }
+  .stor { background:var(--card); border-radius:16px; padding:14px; margin-bottom:10px; }
+  .stor .bar { height:10px; border-radius:5px; background:var(--line); overflow:hidden; margin:10px 0 6px; }
+  .stor .bar i { display:block; height:100%; border-radius:5px; background:linear-gradient(90deg,var(--acc2),var(--acc)); animation:growx 1s cubic-bezier(.2,.9,.3,1) both; transform-origin:left; }
+  .stor small { color:var(--muted); font-size:13px; }
+
+  /* Import en cours, toasts, glisser-déposer */
+  #prog { position:fixed; left:16px; right:16px; top:calc(var(--top) + 10px); z-index:160; background:var(--card); border-radius:16px; padding:12px 14px; box-shadow:0 14px 30px rgba(0,0,0,.45);
+          transform:translateY(-160%); transition:transform .45s cubic-bezier(.3,1.25,.5,1); }
+  #prog.on { transform:none; }
+  #prog b { font-size:14px; }
+  #prog .bar { height:6px; border-radius:3px; background:var(--line); margin-top:9px; overflow:hidden; }
+  #prog .bar i { display:block; height:100%; width:0; background:linear-gradient(90deg,var(--acc2),var(--acc)); transition:width .3s; }
+  .toast { position:fixed; left:50%; bottom:calc(var(--bot) + 96px); z-index:170; transform:translate(-50%,40px); opacity:0; visibility:hidden; display:flex; align-items:center; gap:12px;
+           background:#F2F4F8; color:#111; padding:10px 12px 10px 18px; border-radius:16px; font-weight:700; font-size:14px; box-shadow:0 12px 28px rgba(0,0,0,.45);
+           transition:transform .45s cubic-bezier(.3,1.3,.5,1), opacity .3s, visibility .3s; width:max-content; max-width:92vw; }
+  .toast.on { transform:translate(-50%,0); opacity:1; visibility:visible; }
+  .toast:not(.act) { padding-right:18px; }
+  .toast button { border:0; background:var(--acc); color:#fff; font-weight:900; font-size:14px; padding:8px 12px; border-radius:11px; }
+  #drop { position:fixed; inset:0; z-index:180; background:rgba(255,90,78,.18); border:3px dashed var(--acc); display:none; align-items:center; justify-content:center; font-size:22px; font-weight:800; }
+  #drop.on { display:flex; }
+  .bump { animation:bump .45s cubic-bezier(.2,1.6,.4,1); }
+
+  /* Connexion / inscription */
+  #auth { position:fixed; inset:0; z-index:250; background:var(--bg); overflow-y:auto; display:none; }
+  #auth.on { display:block; animation:fadein .4s; }
+  #auth::before { content:""; position:fixed; width:520px; height:520px; left:50%; top:-260px; margin-left:-260px; border-radius:50%;
+                  background:radial-gradient(circle,rgba(255,90,78,.35),transparent 65%); animation:glow 6s ease-in-out infinite; pointer-events:none; }
+  .aw { position:relative; max-width:420px; margin:0 auto; padding:calc(var(--top) + 46px) 22px calc(var(--bot) + 30px); }
+  .aw .logo { width:72px; height:72px; border-radius:22px; background:linear-gradient(140deg,var(--acc2),var(--acc)); display:flex; align-items:center; justify-content:center;
+              box-shadow:0 16px 40px rgba(255,90,78,.45); animation:spop .8s cubic-bezier(.2,1.5,.4,1) both; }
+  .aw .logo svg { width:34px; height:34px; margin-left:4px; }
+  .aw h2 { font-size:30px; letter-spacing:-.03em; margin:22px 0 4px; animation:rise .5s .1s both; }
+  .aw .lead { color:var(--muted); margin:0 0 24px; font-size:15px; line-height:1.45; animation:rise .5s .15s both; }
+  .atabs { position:relative; display:grid; grid-template-columns:1fr 1fr; background:var(--card); border-radius:15px; padding:4px; margin-bottom:20px; animation:rise .5s .2s both; }
+  .atabs i { position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:11px; background:var(--ink); transition:transform .4s cubic-bezier(.3,1.35,.5,1); }
+  .atabs[data-m="up"] i { transform:translateX(100%); }
+  .atabs button { position:relative; z-index:1; border:0; background:none; padding:11px; font-weight:800; font-size:15px; transition:color .3s; }
+  .atabs[data-m="in"] [data-m="in"], .atabs[data-m="up"] [data-m="up"] { color:var(--bg); }
+  .fld { position:relative; margin-bottom:12px; animation:rise .45s both; }
+  .fld input { width:100%; font-size:16px; padding:22px 46px 9px 15px; border:1.5px solid var(--line); border-radius:15px; background:var(--card); outline:none; transition:border-color .2s, box-shadow .2s; }
+  .fld label { position:absolute; left:16px; top:16px; color:var(--muted); font-size:16px; pointer-events:none; transition:transform .2s, font-size .2s, top .2s, color .2s; }
+  .fld input:focus { border-color:var(--acc); box-shadow:0 0 0 4px rgba(255,90,78,.15); }
+  .fld input:focus + label, .fld input:not(:placeholder-shown) + label { top:7px; font-size:12px; color:var(--acc); font-weight:700; }
+  .fld .eye { position:absolute; right:8px; top:50%; transform:translateY(-50%); width:36px; height:36px; border:0; background:none; color:var(--muted); display:flex; align-items:center; justify-content:center; }
+  .fld .eye svg { width:20px; height:20px; }
+  .fld.err input { border-color:#FF6B60; animation:shake .4s; }
+  .strength { display:flex; gap:5px; margin:-4px 2px 12px; }
+  .strength span { flex:1; height:5px; border-radius:3px; background:var(--line); transition:background .3s; }
+  .strength + small { display:block; margin:-6px 2px 12px; font-size:12.5px; color:var(--muted); font-weight:600; }
+  .arow { display:flex; align-items:center; justify-content:space-between; margin:4px 2px 18px; font-size:14px; color:var(--muted); font-weight:600; }
+  .arow label { display:flex; align-items:center; gap:8px; }
+  .arow input { width:19px; height:19px; accent-color:var(--acc); }
+  .abtn { width:100%; border:0; border-radius:16px; padding:16px; font-size:17px; font-weight:800; color:#fff; background:linear-gradient(140deg,var(--acc2),var(--acc));
+          box-shadow:0 14px 30px rgba(255,90,78,.4); transition:transform .15s, opacity .2s; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .abtn:active { transform:scale(.97); }
+  .abtn:disabled { opacity:.6; }
+  .abtn .ring { width:20px; height:20px; border-color:rgba(255,255,255,.35); border-top-color:#fff; }
+  .amsg { min-height:20px; margin:12px 2px 0; font-size:14px; font-weight:700; color:#FF6B60; text-align:center; }
+  .anote { margin-top:22px; padding:12px 14px; border-radius:14px; background:var(--card); color:var(--muted); font-size:12.5px; line-height:1.5; }
+  .accts { margin-bottom:18px; animation:rise .5s .2s both; }
+  .acct { width:100%; display:flex; align-items:center; gap:12px; border:0; background:var(--card); border-radius:15px; padding:11px 12px; margin-bottom:8px; text-align:left; transition:transform .15s; }
+  .acct:active { transform:scale(.98); }
+  .acct b { display:block; font-size:15px; } .acct small { color:var(--muted); font-size:12.5px; }
+  .av { width:40px; height:40px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; color:#fff; }
+  #me { width:40px; height:40px; border:0; padding:0; border-radius:50%; transition:transform .15s; }
+  #me:active { transform:scale(.88); }
+  .prof { display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+  .prof .av { width:58px; height:58px; font-size:21px; }
+  .prof b { font-size:19px; display:block; } .prof small { color:var(--muted); }
+  @keyframes shake { 20%,60% { transform:translateX(-7px); } 40%,80% { transform:translateX(7px); } }
+  @keyframes glow { 50% { transform:scale(1.15); opacity:.7; } }
+  @keyframes fadein { from { opacity:0; } }
+  @keyframes rise { from { opacity:0; transform:translateY(22px); } }
+  @keyframes pop { from { opacity:0; transform:scale(.6); } }
+  @keyframes spop { from { opacity:0; transform:scale(.4) rotate(-20deg); } }
+  @keyframes bump { 40% { transform:scale(1.3); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes float { 50% { transform:translateY(-10px); } }
+  @keyframes fan1 { 50% { transform:rotate(-18deg) translateX(-32px); } }
+  @keyframes fan2 { 50% { transform:rotate(16deg) translateX(32px); } }
+  @keyframes zoomin { from { opacity:0; transform:scale(.85); } }
+  @keyframes slideL { from { opacity:0; transform:translateX(60px); } }
+  @keyframes slideR { from { opacity:0; transform:translateX(-60px); } }
+  @keyframes fadeout { to { opacity:0; } }
+  @keyframes growx { from { transform:scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+
+<div id="splash"><div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg></div><b>Vidéothèque</b></div>
+
+<div id="auth">
+  <div class="aw">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l12-7.5z"/></svg></div>
+    <h2 id="aTitle">Bon retour 👋</h2>
+    <p class="lead" id="aLead">Connecte-toi pour retrouver tes vidéos.</p>
+    <div id="aAccts" class="accts"></div>
+    <div class="atabs" id="aTabs" data-m="in"><i></i><button data-m="in">Se connecter</button><button data-m="up">S'inscrire</button></div>
+    <form id="aForm" autocomplete="on" novalidate>
+      <div class="fld hide" id="fName" style="animation-delay:.05s"><input id="aName" placeholder=" " autocomplete="name" maxlength="40"><label for="aName">Ton prénom</label></div>
+      <div class="fld" style="animation-delay:.1s"><input id="aEmail" type="email" placeholder=" " autocomplete="username" inputmode="email" autocapitalize="off"><label for="aEmail">Courriel</label></div>
+      <div class="fld" style="animation-delay:.15s"><input id="aPass" type="password" placeholder=" " autocomplete="current-password"><label for="aPass">Mot de passe</label>
+        <button type="button" class="eye" data-eye="aPass" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div id="fStrength" class="hide"><div class="strength"><span></span><span></span><span></span><span></span></div><small id="sTx">Au moins 8 caractères</small></div>
+      <div class="fld hide" id="fPass2" style="animation-delay:.2s"><input id="aPass2" type="password" placeholder=" " autocomplete="new-password"><label for="aPass2">Confirmer le mot de passe</label></div>
+      <div class="arow"><label><input type="checkbox" id="aRemember" checked> Rester connecté</label></div>
+      <button class="abtn" id="aGo" type="submit">Se connecter</button>
+      <div class="amsg" id="aMsg"></div>
+    </form>
+    <div class="anote">🔒 Ton compte et tes vidéos sont gardés <b>sur cet appareil</b>. Le mot de passe est chiffré et n'est jamais envoyé sur Internet. Chaque compte a sa propre vidéothèque.</div>
+  </div>
+</div>
+
+<header id="hdr">
+  <div class="hrow">
+    <h1 id="title">Vidéothèque</h1>
+    <button class="hb" id="selBtn" aria-label="Sélectionner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></button>
+    <button id="me" aria-label="Mon compte"></button>
+    <button id="meter" class="hb" style="background:none;padding:0" aria-label="Stockage"><svg viewBox="0 0 40 40"><circle class="tr" cx="20" cy="20" r="16"/><circle class="fg" id="mfg" cx="20" cy="20" r="16" stroke-dasharray="100.5" stroke-dashoffset="100.5"/></svg><span id="mpct">–</span></button>
+  </div>
+  <p id="sub">Chargement…</p>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input id="q" type="search" placeholder="Rechercher une vidéo" enterkeyhint="search" autocomplete="off"></div>
+  <div class="chips" id="albums"></div>
+</header>
+
+<div class="tools">
+  <span class="cnt" id="cnt"></span>
+  <select class="sel" id="sort" aria-label="Trier">
+    <option value="added">Ajout récent</option>
+    <option value="date">Date de la vidéo</option>
+    <option value="dur">Plus longues</option>
+    <option value="size">Plus lourdes</option>
+    <option value="name">Nom (A à Z)</option>
+  </select>
+  <div class="seg"><button id="vGrid" class="on" aria-label="Grille"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></button>
+    <button id="vList" aria-label="Liste"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/></svg></button></div>
+</div>
+
+<main id="out"></main>
+
+<button id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Importer</button>
+<input type="file" id="file" accept="video/*" multiple class="hide">
+
+<div id="selbar">
+  <span class="n" id="selN">0 sélectionnée</span>
+  <button id="sAll" aria-label="Tout sélectionner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></button>
+  <button id="sFav" aria-label="Favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+  <button id="sAlb" aria-label="Album"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+  <button id="sShare" aria-label="Partager"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+  <button id="sDel" class="del" aria-label="Supprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+</div>
+
+<div id="player">
+  <div class="stage" id="stage">
+    <div class="ptop">
+      <button class="pb" id="pClose" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <b id="pTitle"></b>
+      <button class="pb" id="pSpeed" aria-label="Vitesse" style="font-weight:800;font-size:13px">1×</button>
+    </div>
+    <video id="pv" playsinline controls preload="metadata"></video>
+    <button class="pb nav l" id="pPrev" aria-label="Précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="pb nav r" id="pNext" aria-label="Suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div id="pinfo"></div>
+  </div>
+  <div class="pbot">
+    <button class="pb" id="pFav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Favori</button>
+    <button class="pb" id="pShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Partager</button>
+    <button class="pb" id="pEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Renommer</button>
+    <button class="pb" id="pAlb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Album</button>
+    <button class="pb" id="pInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Infos</button>
+    <button class="pb" id="pDel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>Supprimer</button>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<div id="sheet"></div>
+<div id="prog"><b id="progTx">Importation…</b><div class="bar"><i id="progBar"></i></div></div>
+<div class="toast" id="toast"><span id="toastTx"></span><button id="toastBtn" class="hide">Annuler</button></div>
+<div id="drop">Dépose tes vidéos ici</div>
+
+<script>
+// ================= Base de données (sur l'appareil) =================
+let DB_NAME = 'videotheque', USER = null;
+const TRASH_DAYS = 30;
+let db;
+function openDB() {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('meta', { keyPath: 'id' }); d.createObjectStore('blobs'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+  });
+}
+function tx(store, mode, fn) {
+  return new Promise((ok, ko) => {
+    const t = db.transaction(store, mode); const st = t.objectStore(store); const res = fn(st);
+    t.oncomplete = () => ok(res && res.result !== undefined ? res.result : res); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error);
+  });
+}
+const getAllMeta = () => tx('meta', 'readonly', s => s.getAll());
+const putMeta = m => tx('meta', 'readwrite', s => s.put(m));
+const delMeta = id => tx('meta', 'readwrite', s => s.delete(id));
+const getBlob = id => tx('blobs', 'readonly', s => s.get(id));
+const putBlob = (id, b) => tx('blobs', 'readwrite', s => s.put(b, id));
+const delBlob = id => tx('blobs', 'readwrite', s => s.delete(id));
+
+// ================= État =================
+let V = [];                              // métadonnées de toutes les vidéos
+const DEF_P = { sort: 'added', view: 'grid', album: 'all', albums: [], seen: [] };
+let P = Object.assign({}, DEF_P), PKEY = 'vt-prefs';
+function loadP() { P = Object.assign({}, DEF_P); try { P = Object.assign(P, JSON.parse(localStorage.getItem(PKEY) || '{}')); } catch (e) {} }
+const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const thumbURL = new Map();             // id -> URL de la miniature
+
+function dur(s) { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function size(b) { if (!b) return '0 Mo'; const u = ['o', 'Ko', 'Mo', 'Go', 'To']; let i = 0; while (b >= 1024 && i < 4) { b /= 1024; i++; } return (b < 10 && i ? b.toFixed(1) : Math.round(b)).toString().replace('.', ',') + ' ' + u[i]; }
+const dateFR = (t, o) => new Date(t).toLocaleDateString('fr-CA', o || { day: 'numeric', month: 'long', year: 'numeric' });
+
+// ================= Toast =================
+let toastT, toastFn = null;
+function toast(msg, action, fn) {
+  $('toastTx').textContent = msg; toastFn = fn || null;
+  $('toastBtn').classList.toggle('hide', !action); if (action) $('toastBtn').textContent = action;
+  $('toast').classList.toggle('act', !!action); $('toast').classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').classList.remove('on'); toastFn = null; }, action ? 5000 : 2200);
+}
+$('toastBtn').onclick = () => { const f = toastFn; toastFn = null; $('toast').classList.remove('on'); if (f) f(); };
+function bump(el) { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+// ================= Importer =================
+$('fab').onclick = () => $('file').click();
+$('file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
+
+async function importFiles(files) {
+  files = files.filter(f => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi|3gp)$/i.test(f.name));
+  if (!files.length) return toast('Aucune vidéo dans la sélection');
+  askPersist();
+  const pb = $('prog'); pb.classList.add('on');
+  let done = 0, fail = 0;
+  const album = !['all', 'fav', 'trash', 'recent'].includes(P.album) ? P.album : '';
+  for (const f of files) {
+    $('progTx').textContent = `Importation ${done + 1} sur ${files.length} · ${f.name}`;
+    $('progBar').style.width = (done / files.length * 100) + '%';
+    try {
+      const id = 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const info = await probe(f);
+      await putBlob(id, f);
+      const m = { id, name: f.name.replace(/\.[^.]+$/, ''), type: f.type || 'video/mp4', size: f.size, created: f.lastModified || Date.now(), added: Date.now(),
+                  duration: info.duration, w: info.w, h: info.h, thumb: info.thumb, fav: false, album, pos: 0, deleted: 0 };
+      await putMeta(m); V.push(m);
+    } catch (e) { fail++; console.error(e); }
+    done++;
+    $('progBar').style.width = (done / files.length * 100) + '%';
+  }
+  setTimeout(() => pb.classList.remove('on'), 500);
+  freshIds = new Set(V.slice(-files.length).map(v => v.id));
+  render(true); updateStorage();
+  if (fail) toast(`${files.length - fail} importée${files.length - fail > 1 ? 's' : ''}, ${fail} échec${fail > 1 ? 's' : ''} (espace plein?)`);
+  else toast(`${files.length} vidéo${files.length > 1 ? 's' : ''} importée${files.length > 1 ? 's' : ''} ✓`);
+}
+
+// Lire durée, taille et faire une miniature
+function probe(file) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    let finished = false;
+    const end = (thumb) => { if (finished) return; finished = true; const r = { duration: v.duration && isFinite(v.duration) ? v.duration : 0, w: v.videoWidth, h: v.videoHeight, thumb: thumb || null }; URL.revokeObjectURL(url); v.removeAttribute('src'); v.load(); resolve(r); };
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    v.onloadedmetadata = () => { const t = Math.min(1, (v.duration || 2) * 0.1); try { v.currentTime = t; } catch (e) { end(); } };
+    v.onseeked = () => {
+      try {
+        const W = 360, r = v.videoWidth / v.videoHeight || 1, c = document.createElement('canvas');
+        c.width = r >= 1 ? W : Math.round(W * r); c.height = r >= 1 ? Math.round(W / r) : W;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob(b => end(b), 'image/jpeg', 0.78);
+      } catch (e) { end(); }
+    };
+    v.onerror = () => end();
+    setTimeout(() => end(), 8000);
+  });
+}
+
+// Garder les vidéos : demander un stockage persistant
+async function askPersist() { try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e) {} }
+
+// Glisser-déposer (ordinateur)
+let dragN = 0;
+addEventListener('dragenter', e => { if ([...(e.dataTransfer.types || [])].includes('Files')) { dragN++; $('drop').classList.add('on'); } });
+addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('drop').classList.remove('on'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').classList.remove('on'); importFiles([...e.dataTransfer.files]); });
+
+// ================= Albums =================
+function counts() {
+  const live = V.filter(v => !v.deleted), c = { all: live.length, fav: live.filter(v => v.fav).length, recent: live.filter(v => Date.now() - v.added < 7 * 864e5).length, trash: V.length - live.length };
+  P.albums.forEach(a => c['a:' + a] = live.filter(v => v.album === a).length);
+  return c;
+}
+function renderAlbums() {
+  const c = counts();
+  const list = [['all', 'Toutes', c.all], ['fav', '♥ Favoris', c.fav], ['recent', 'Récentes', c.recent]]
+    .concat(P.albums.map(a => [a, '📁 ' + a, c['a:' + a]]))
+    .concat(c.trash ? [['trash', '🗑 Corbeille', c.trash]] : []);
+  $('albums').innerHTML = list.map(([k, l, n]) => `<button class="chip ${P.album === k ? 'on' : ''}" data-a="${esc(k)}">${esc(l)} <i>${n}</i></button>`).join('') +
+    `<button class="chip add" id="newAlb">+ Album</button>`;
+}
+$('albums').addEventListener('click', e => {
+  if (e.target.closest('#newAlb')) return newAlbum();
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (P.album === b.dataset.a && !['all', 'fav', 'recent', 'trash'].includes(b.dataset.a)) return albumMenu(b.dataset.a);
+  P.album = b.dataset.a; saveP(); exitSelect(); render(true);
+});
+function newAlbum(then) {
+  sheet(`<h3>Nouvel album</h3><p>Range tes vidéos par thème : vacances, famille, travail…</p>
+    <input type="text" id="albName" placeholder="Nom de l'album" maxlength="30">
+    <div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="albOk">Créer</button></div>`);
+  setTimeout(() => $('albName').focus(), 350);
+  const ok = () => {
+    const n = $('albName').value.trim(); if (!n) return;
+    if (!P.albums.includes(n)) P.albums.push(n);
+    saveP(); closeSheet();
+    if (then) then(n); else { P.album = n; saveP(); render(true); }
+    toast(`Album « ${n} » créé`);
+  };
+  $('albOk').onclick = ok; $('albName').onkeydown = e => { if (e.key === 'Enter') ok(); };
+}
+function albumMenu(a) {
+  sheet(`<h3>📁 ${esc(a)}</h3><p>${counts()['a:' + a] || 0} vidéo(s)</p>
+    <button class="opt" id="aRen"><i>✏️</i>Renommer l'album</button>
+    <button class="opt" id="aDel"><i>🗂</i>Supprimer l'album<span class="r">les vidéos restent</span></button>`);
+  $('aRen').onclick = () => {
+    sheet(`<h3>Renommer l'album</h3><input type="text" id="albName" value="${esc(a)}" maxlength="30"><div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="albOk">OK</button></div>`);
+    $('albOk').onclick = async () => {
+      const n = $('albName').value.trim(); if (!n || n === a) return closeSheet();
+      P.albums = P.albums.map(x => x === a ? n : x); P.album = n; saveP();
+      for (const v of V.filter(v => v.album === a)) { v.album = n; await putMeta(v); }
+      closeSheet(); render();
+    };
+  };
+  $('aDel').onclick = async () => {
+    P.albums = P.albums.filter(x => x !== a); P.album = 'all'; saveP();
+    for (const v of V.filter(v => v.album === a)) { v.album = ''; await putMeta(v); }
+    closeSheet(); render(true); toast(`Album « ${a} » supprimé`);
+  };
+}
+function chooseAlbum(ids) {
+  const cur = ids.length === 1 ? (V.find(v => v.id === ids[0]) || {}).album : null;
+  sheet(`<h3>Mettre dans un album</h3><p>${ids.length} vidéo${ids.length > 1 ? 's' : ''}</p>
+    ${P.albums.map(a => `<button class="opt ${cur === a ? 'on' : ''}" data-alb="${esc(a)}"><i>📁</i>${esc(a)}</button>`).join('')}
+    <button class="opt" data-alb=""><i>🚫</i>Aucun album</button>
+    <button class="opt" id="albNew"><i>➕</i>Nouvel album…</button>`);
+  const apply = async a => {
+    for (const id of ids) { const v = V.find(x => x.id === id); v.album = a; await putMeta(v); }
+    closeSheet(); exitSelect(); render(); if (cur !== undefined && $('player').classList.contains('on')) updatePlayerUI();
+    toast(a ? `Ajouté à « ${a} »` : 'Retiré de l’album');
+  };
+  $('sheet').querySelectorAll('[data-alb]').forEach(b => b.onclick = () => apply(b.dataset.alb));
+  $('albNew').onclick = () => newAlbum(apply);
+}
+
+// ================= Liste des vidéos =================
+let freshIds = new Set();
+function visible() {
+  const q = norm($('q').value.trim()), a = P.album;
+  let list = V.filter(v => a === 'trash' ? v.deleted : !v.deleted);
+  if (a === 'fav') list = list.filter(v => v.fav);
+  else if (a === 'recent') list = list.filter(v => Date.now() - v.added < 7 * 864e5);
+  else if (!['all', 'trash'].includes(a)) list = list.filter(v => v.album === a);
+  if (q) list = list.filter(v => norm(v.name + ' ' + (v.album || '')).includes(q));
+  const s = P.sort;
+  list.sort((x, y) => s === 'name' ? x.name.localeCompare(y.name, 'fr') : s === 'dur' ? y.duration - x.duration : s === 'size' ? y.size - x.size : s === 'date' ? y.created - x.created : y.added - x.added);
+  if (a === 'trash') list.sort((x, y) => y.deleted - x.deleted);
+  return list;
+}
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let shown = [];
+function card(v, i, anim) {
+  const isNew = !P.seen.includes(v.id) && Date.now() - v.added < 3 * 864e5;
+  const pr = v.duration && v.pos > 2 && v.pos < v.duration - 2 ? v.pos / v.duration * 100 : 0;
+  const left = v.deleted ? Math.max(0, TRASH_DAYS - Math.floor((Date.now() - v.deleted) / 864e5)) : 0;
+  return `<div class="v ${anim ? 'in' : ''} ${sel.has(v.id) ? 'sel' : ''}" style="--i:${Math.min(i, 20)}" data-id="${v.id}">
+    <div class="ph">${PLAY}</div>${thumbURL.get(v.id) ? `<img class="th ok" src="${thumbURL.get(v.id)}" alt="">` : ''}
+    <div class="sh"></div>
+    ${v.duration ? `<span class="d">${dur(v.duration)}</span>` : ''}
+    ${v.fav ? '<span class="fav">❤️</span>' : isNew ? '<span class="new">NOUVEAU</span>' : ''}
+    <span class="ck">${CHECK}</span>
+    <div class="meta"><div class="t">${esc(v.name)}</div><div class="info">${v.deleted ? `Supprimée définitivement dans ${left} j` : `${dateFR(v.created, { day: 'numeric', month: 'short', year: 'numeric' })} · ${size(v.size)}`}</div></div>
+    ${pr ? `<span class="pr" style="width:${pr}%"></span>` : ''}
+  </div>`;
+}
+function render(anim) {
+  anim = anim && !reduce;
+  renderAlbums();
+  const list = visible(); shown = list;
+  const c = counts(), total = V.filter(v => !v.deleted).reduce((s, v) => s + v.size, 0);
+  $('sub').textContent = c.all ? `${c.all} vidéo${c.all > 1 ? 's' : ''} · ${size(total)}` : 'Tes vidéos, rangées et prêtes à regarder';
+  $('cnt').textContent = list.length ? `${list.length} vidéo${list.length > 1 ? 's' : ''}` : '';
+  $('sort').value = P.sort; $('vGrid').classList.toggle('on', P.view === 'grid'); $('vList').classList.toggle('on', P.view === 'list');
+  const out = $('out');
+  if (!list.length) {
+    const q = $('q').value.trim();
+    out.innerHTML = P.album === 'all' && !q && !c.all
+      ? `<div class="empty"><div class="art"><div></div><div></div><div>${PLAY.replace('currentColor', '#fff')}</div></div><b>Ta vidéothèque est vide</b><p>Importe des vidéos depuis ta galerie ou tes fichiers.<br>Elles restent sur ton appareil.</p><button class="btn" id="emptyImp">+ Importer des vidéos</button></div>`
+      : `<div class="empty"><b>${q ? 'Aucun résultat' : P.album === 'fav' ? 'Aucun favori' : P.album === 'trash' ? 'Corbeille vide' : 'Album vide'}</b><p>${q ? `Rien ne correspond à « ${esc(q)} ».` : P.album === 'fav' ? 'Touche ♥ dans le lecteur pour ajouter un favori.' : P.album === 'trash' ? '' : 'Ajoute des vidéos avec « Importer » ou depuis le lecteur.'}</p></div>`;
+    const ei = $('emptyImp'); if (ei) ei.onclick = () => $('file').click();
+    return;
+  }
+  let html = '';
+  if (P.album === 'trash') html += `<div class="grp">Corbeille<i>vidées après ${TRASH_DAYS} jours</i></div><div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn alt" id="restAll" style="flex:1">Tout restaurer</button><button class="btn red" id="emptyTrash" style="flex:1">Vider</button></div>`;
+  // regroupement par mois quand on trie par date
+  if (['added', 'date'].includes(P.sort) && P.album !== 'trash') {
+    const key = v => { const d = new Date(P.sort === 'added' ? v.added : v.created); return d.getFullYear() + '-' + d.getMonth(); };
+    let i = 0, g = null, buf = [];
+    const flush = () => { if (!buf.length) return; const d = new Date(P.sort === 'added' ? buf[0].added : buf[0].created);
+      const lbl = d.toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' });
+      html += `<div class="grp">${lbl.charAt(0).toUpperCase() + lbl.slice(1)}<i>${buf.length}</i></div><div class="grid ${P.view === 'list' ? 'list' : ''}">${buf.map(v => card(v, i++, anim || freshIds.has(v.id))).join('')}</div>`; buf = []; };
+    list.forEach(v => { const k = key(v); if (k !== g) { flush(); g = k; } buf.push(v); }); flush();
+  } else html += `<div class="grid ${P.view === 'list' ? 'list' : ''}">${list.map((v, i) => card(v, i, anim || freshIds.has(v.id))).join('')}</div>`;
+  freshIds.clear();
+  out.innerHTML = html;
+  const ra = $('restAll'); if (ra) ra.onclick = () => restore(V.filter(v => v.deleted).map(v => v.id));
+  const et = $('emptyTrash'); if (et) et.onclick = emptyTrash;
+  loadThumbs();
+}
+// Miniatures : chargées depuis la base au besoin
+async function loadThumbs() {
+  for (const v of shown) {
+    if (thumbURL.has(v.id) || !v.thumb) continue;
+    thumbURL.set(v.id, URL.createObjectURL(v.thumb));
+    const el = document.querySelector(`.v[data-id="${v.id}"]`);
+    if (el && !el.querySelector('.th')) { const im = new Image(); im.className = 'th'; im.alt = ''; im.onload = () => im.classList.add('ok'); im.src = thumbURL.get(v.id); el.insertBefore(im, el.querySelector('.sh')); }
+  }
+}
+$('q').addEventListener('input', () => render());
+$('sort').onchange = e => { P.sort = e.target.value; saveP(); render(true); };
+$('vGrid').onclick = () => { P.view = 'grid'; saveP(); render(true); };
+$('vList').onclick = () => { P.view = 'list'; saveP(); render(true); };
+addEventListener('scroll', () => $('hdr').classList.toggle('sc', scrollY > 10), { passive: true });
+
+// ================= Sélection (toucher longuement) =================
+const sel = new Set();
+let pressT = null, pressed = false, startXY = null;
+$('out').addEventListener('touchstart', e => {
+  const c = e.target.closest('.v'); if (!c) return; pressed = false;
+  startXY = [e.touches[0].clientX, e.touches[0].clientY];
+  pressT = setTimeout(() => { pressed = true; if (navigator.vibrate) navigator.vibrate(15); enterSelect(); toggleSel(c.dataset.id); }, 480);
+}, { passive: true });
+$('out').addEventListener('touchmove', e => { if (startXY && Math.hypot(e.touches[0].clientX - startXY[0], e.touches[0].clientY - startXY[1]) > 10) clearTimeout(pressT); }, { passive: true });
+$('out').addEventListener('touchend', () => clearTimeout(pressT));
+$('out').addEventListener('contextmenu', e => { if (e.target.closest('.v')) e.preventDefault(); });
+$('out').addEventListener('click', e => {
+  const c = e.target.closest('.v'); if (!c) return;
+  if (pressed) { pressed = false; return; }
+  if (document.body.classList.contains('selecting')) return toggleSel(c.dataset.id);
+  const v = V.find(x => x.id === c.dataset.id);
+  if (v.deleted) return trashMenu(v);
+  openPlayer(v.id, c);
+});
+$('selBtn').onclick = () => document.body.classList.contains('selecting') ? exitSelect() : enterSelect();
+function enterSelect() { document.body.classList.add('selecting'); $('selBtn').classList.add('on'); updSel(); }
+function exitSelect() { document.body.classList.remove('selecting'); $('selBtn').classList.remove('on'); sel.clear(); document.querySelectorAll('.v.sel').forEach(x => x.classList.remove('sel')); }
+function toggleSel(id) { sel.has(id) ? sel.delete(id) : sel.add(id); const el = document.querySelector(`.v[data-id="${id}"]`); if (el) el.classList.toggle('sel', sel.has(id)); updSel(); }
+function updSel() {
+  $('selN').textContent = `${sel.size} sélectionnée${sel.size > 1 ? 's' : ''}`;
+  ['sFav', 'sAlb', 'sShare', 'sDel'].forEach(id => $(id).disabled = !sel.size);
+  const trash = P.album === 'trash'; $('sFav').classList.toggle('hide', trash); $('sAlb').classList.toggle('hide', trash); $('sShare').classList.toggle('hide', trash);
+}
+$('sAll').onclick = () => { const all = shown.every(v => sel.has(v.id)); shown.forEach(v => all ? sel.delete(v.id) : sel.add(v.id)); render(); updSel(); };
+$('sFav').onclick = async () => { const ids = [...sel], on = !ids.every(id => V.find(v => v.id === id).fav); for (const id of ids) { const v = V.find(x => x.id === id); v.fav = on; await putMeta(v); } exitSelect(); render(); toast(on ? `${ids.length} ajoutée(s) aux favoris` : 'Retirées des favoris'); };
+$('sAlb').onclick = () => chooseAlbum([...sel]);
+$('sShare').onclick = () => shareVideos([...sel]);
+$('sDel').onclick = () => { const ids = [...sel]; exitSelect(); P.album === 'trash' ? purgeAsk(ids) : trashVideos(ids); };
+
+// ================= Corbeille =================
+async function trashVideos(ids) {
+  const t = Date.now();
+  for (const id of ids) { const v = V.find(x => x.id === id); v.deleted = t; await putMeta(v); }
+  render(); toast(`${ids.length > 1 ? ids.length + ' vidéos mises' : 'Vidéo mise'} à la corbeille`, 'Annuler', () => restore(ids, true));
+}
+async function restore(ids, quiet) {
+  for (const id of ids) { const v = V.find(x => x.id === id); if (v) { v.deleted = 0; await putMeta(v); } }
+  render(); if (!quiet) toast(`${ids.length} vidéo${ids.length > 1 ? 's' : ''} restaurée${ids.length > 1 ? 's' : ''}`);
+}
+async function purge(ids) {
+  for (const id of ids) { await delBlob(id); await delMeta(id); const u = thumbURL.get(id); if (u) URL.revokeObjectURL(u); thumbURL.delete(id); }
+  V = V.filter(v => !ids.includes(v.id)); P.seen = P.seen.filter(x => !ids.includes(x)); saveP();
+  if (!V.some(v => v.deleted) && P.album === 'trash') { P.album = 'all'; saveP(); }
+  render(); updateStorage();
+}
+function purgeAsk(ids) {
+  sheet(`<h3>Supprimer définitivement?</h3><p>${ids.length} vidéo${ids.length > 1 ? 's' : ''} seront effacées de cet appareil. Impossible d'annuler.</p>
+    <div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="pOk" style="background:#E5402E">Supprimer</button></div>`);
+  $('pOk').onclick = async () => { closeSheet(); await purge(ids); toast('Supprimé définitivement'); };
+}
+function emptyTrash() { purgeAsk(V.filter(v => v.deleted).map(v => v.id)); }
+function trashMenu(v) {
+  sheet(`<h3>${esc(v.name)}</h3><p>Dans la corbeille · ${size(v.size)}</p>
+    <button class="opt" id="tRest"><i>↩️</i>Restaurer</button><button class="opt" id="tDel" style="color:#FF6B60"><i>🗑</i>Supprimer définitivement</button>`);
+  $('tRest').onclick = () => { closeSheet(); restore([v.id]); };
+  $('tDel').onclick = () => purgeAsk([v.id]);
+}
+async function autoPurge() { const old = V.filter(v => v.deleted && Date.now() - v.deleted > TRASH_DAYS * 864e5).map(v => v.id); if (old.length) await purge(old); }
+
+// ================= Partager / enregistrer =================
+async function shareVideos(ids) {
+  const files = [];
+  for (const id of ids.slice(0, 10)) {
+    const v = V.find(x => x.id === id), b = await getBlob(id); if (!b) continue;
+    const ext = (b.name && b.name.split('.').pop()) || (v.type.split('/')[1] || 'mp4').replace('quicktime', 'mov');
+    files.push(new File([b], `${v.name}.${ext}`, { type: v.type }));
+  }
+  if (!files.length) return;
+  try {
+    if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files, title: files.length === 1 ? files[0].name : 'Vidéos' }); exitSelect(); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  // Sinon : téléchargement
+  files.forEach(f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); });
+  exitSelect(); toast('Téléchargement lancé');
+}
+
+// ================= Lecteur =================
+let cur = null, curURL = null, playList = [], saveT = null;
+async function openPlayer(id, fromEl) {
+  playList = shown.filter(v => !v.deleted).map(v => v.id);
+  document.body.classList.add('lock');
+  const p = $('player'); p.classList.remove('closing'); p.classList.add('on', 'chrome');
+  await loadVideo(id, 'in');
+  if (!P.seen.includes(id)) { P.seen.push(id); saveP(); }
+  history.pushState({ player: 1 }, '');
+}
+async function loadVideo(id, how) {
+  const v = V.find(x => x.id === id); if (!v) return;
+  saveProgress();
+  cur = v; const pv = $('pv');
+  if (curURL) URL.revokeObjectURL(curURL);
+  const b = await getBlob(id);
+  if (!b) { toast('Fichier introuvable'); return; }
+  curURL = URL.createObjectURL(b);
+  pv.src = curURL; pv.playbackRate = speed;
+  const stage = $('stage'); stage.classList.remove('pin-anim', 'pslide-l', 'pslide-r'); void stage.offsetWidth;
+  stage.classList.add(how === 'in' ? 'pin-anim' : how === 'next' ? 'pslide-l' : 'pslide-r');
+  $('pinfo').classList.remove('on'); $('pInfo').classList.remove('on');
+  updatePlayerUI();
+  const old = document.getElementById('resume'); if (old) old.remove();
+  if (v.pos > 3 && v.pos < v.duration - 3) {
+    const r = document.createElement('button'); r.id = 'resume'; r.textContent = `▶ Reprendre à ${dur(v.pos)}`;
+    r.onclick = () => { pv.currentTime = v.pos; pv.play(); r.remove(); };
+    stage.appendChild(r); setTimeout(() => r.remove(), 6000);
+  }
+  pv.play().catch(() => {});
+}
+function updatePlayerUI() {
+  if (!cur) return;
+  $('pTitle').textContent = cur.name;
+  $('pFav').classList.toggle('on', cur.fav);
+  $('pFav').querySelector('path').setAttribute('fill', cur.fav ? 'currentColor' : 'none');
+  const i = playList.indexOf(cur.id);
+  $('pPrev').classList.toggle('hide', i <= 0); $('pNext').classList.toggle('hide', i < 0 || i >= playList.length - 1);
+  $('pinfo').innerHTML = `<div><span>Nom</span><span>${esc(cur.name)}</span></div>
+    <div><span>Date</span><span>${dateFR(cur.created)}</span></div>
+    <div><span>Ajoutée le</span><span>${dateFR(cur.added)}</span></div>
+    <div><span>Durée</span><span>${dur(cur.duration)}</span></div>
+    <div><span>Résolution</span><span>${cur.w && cur.h ? `${cur.w} × ${cur.h}${Math.max(cur.w, cur.h) >= 3840 ? ' (4K)' : Math.max(cur.w, cur.h) >= 1920 ? ' (HD 1080p)' : Math.max(cur.w, cur.h) >= 1280 ? ' (HD 720p)' : ''}` : '—'}</span></div>
+    <div><span>Taille</span><span>${size(cur.size)}</span></div>
+    <div><span>Album</span><span>${esc(cur.album || 'Aucun')}</span></div>`;
+}
+function saveProgress() {
+  if (!cur) return; const pv = $('pv');
+  if (pv.currentTime && isFinite(pv.currentTime)) { cur.pos = pv.currentTime > cur.duration - 3 ? 0 : pv.currentTime; putMeta(cur).catch(() => {}); }
+}
+$('pv').addEventListener('timeupdate', () => { clearTimeout(saveT); saveT = setTimeout(saveProgress, 1500); });
+$('pv').addEventListener('ended', () => { if (cur) { cur.pos = 0; putMeta(cur); } const i = playList.indexOf(cur.id); if (i < playList.length - 1) setTimeout(() => loadVideo(playList[i + 1], 'next'), 600); });
+function closePlayer(fromPop) {
+  saveProgress();
+  const p = $('player'), pv = $('pv');
+  pv.pause();
+  p.classList.add('closing');
+  setTimeout(() => { p.classList.remove('on', 'closing'); pv.removeAttribute('src'); pv.load(); if (curURL) { URL.revokeObjectURL(curURL); curURL = null; } cur = null; }, reduce ? 0 : 250);
+  document.body.classList.remove('lock');
+  render();
+  if (!fromPop && history.state && history.state.player) history.back();
+}
+addEventListener('popstate', () => { if ($('player').classList.contains('on')) closePlayer(true); });
+$('pClose').onclick = () => closePlayer();
+$('pPrev').onclick = () => { const i = playList.indexOf(cur.id); if (i > 0) loadVideo(playList[i - 1], 'prev'); };
+$('pNext').onclick = () => { const i = playList.indexOf(cur.id); if (i < playList.length - 1) loadVideo(playList[i + 1], 'next'); };
+let speed = 1; const SPEEDS = [1, 1.25, 1.5, 2, 0.5, 0.75];
+$('pSpeed').onclick = () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; $('pv').playbackRate = speed; $('pSpeed').textContent = String(speed).replace('.', ',') + '×'; bump($('pSpeed')); };
+$('pFav').onclick = async () => { cur.fav = !cur.fav; await putMeta(cur); updatePlayerUI(); bump($('pFav')); toast(cur.fav ? 'Ajoutée aux favoris ❤️' : 'Retirée des favoris'); };
+$('pShare').onclick = () => { $('pv').pause(); shareVideos([cur.id]); };
+$('pAlb').onclick = () => chooseAlbum([cur.id]);
+$('pInfo').onclick = () => { $('pinfo').classList.toggle('on'); $('pInfo').classList.toggle('on'); };
+$('pDel').onclick = () => {
+  const id = cur.id, i = playList.indexOf(id);
+  playList.splice(i, 1);
+  if (playList.length) loadVideo(playList[Math.min(i, playList.length - 1)], 'next'); else closePlayer();
+  trashVideos([id]);
+};
+$('pEdit').onclick = () => {
+  sheet(`<h3>Renommer</h3><input type="text" id="renIn" value="${esc(cur.name)}" maxlength="80"><div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="renOk">OK</button></div>`);
+  setTimeout(() => { $('renIn').focus(); $('renIn').select(); }, 350);
+  const ok = async () => { const n = $('renIn').value.trim(); if (n) { cur.name = n; await putMeta(cur); updatePlayerUI(); toast('Nom modifié'); } closeSheet(); };
+  $('renOk').onclick = ok; $('renIn').onkeydown = e => { if (e.key === 'Enter') ok(); };
+};
+// Glisser : gauche/droite = suivante/précédente, bas = fermer
+let sx = null;
+$('stage').addEventListener('touchstart', e => { if (e.target.closest('button')) return; sx = [e.touches[0].clientX, e.touches[0].clientY, Date.now()]; }, { passive: true });
+$('stage').addEventListener('touchend', e => {
+  if (!sx) return; const t = e.changedTouches[0], dx = t.clientX - sx[0], dy = t.clientY - sx[1], fast = Date.now() - sx[2] < 500; sx = null;
+  const h = innerHeight; if (t.clientY > h - 120) return; // laisse les commandes de la vidéo tranquilles
+  if (fast && dy > 110 && Math.abs(dx) < 80) return closePlayer();
+  if (fast && Math.abs(dx) > 80 && Math.abs(dy) < 70) (dx < 0 ? $('pNext') : $('pPrev')).click();
+});
+let chromeT;
+$('stage').addEventListener('click', e => { if (e.target.closest('button,#pinfo')) return; const p = $('player'); p.classList.toggle('chrome'); clearTimeout(chromeT); if (p.classList.contains('chrome')) chromeT = setTimeout(() => !$('pv').paused && p.classList.remove('chrome'), 3500); });
+$('pv').addEventListener('play', () => { clearTimeout(chromeT); chromeT = setTimeout(() => $('player').classList.remove('chrome'), 2500); });
+$('pv').addEventListener('pause', () => $('player').classList.add('chrome'));
+addEventListener('keydown', e => {
+  if (!$('player').classList.contains('on') || e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') closePlayer(); if (e.key === 'ArrowRight') $('pNext').click(); if (e.key === 'ArrowLeft') $('pPrev').click();
+});
+addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
+
+// ================= Feuille du bas =================
+function sheet(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('scrim').classList.add('on'); }
+function closeSheet() { $('sheet').classList.remove('on'); $('scrim').classList.remove('on'); document.activeElement && document.activeElement.blur && document.activeElement.blur(); }
+$('scrim').onclick = closeSheet;
+$('sheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+
+// ================= Stockage =================
+async function updateStorage() {
+  let pct = 0;
+  try { const est = await navigator.storage.estimate(); pct = est.quota ? est.usage / est.quota * 100 : 0; window._est = est; } catch (e) {}
+  $('mfg').style.strokeDashoffset = 100.5 * (1 - Math.min(100, Math.max(pct, V.length ? 2 : 0)) / 100);
+  $('mpct').textContent = Math.round(pct) + '%';
+}
+$('meter').onclick = async () => {
+  const est = window._est || {}, mine = V.reduce((s, v) => s + v.size, 0);
+  let pers = false; try { pers = await navigator.storage.persisted(); } catch (e) {}
+  const pct = est.quota ? Math.min(100, est.usage / est.quota * 100) : 0;
+  sheet(`<h3>Stockage</h3><p>Tes vidéos sont gardées <b>sur cet appareil seulement</b>, dans l'appli. Elles ne sont envoyées nulle part.</p>
+    <div class="stor"><b>${size(est.usage || mine)}</b> utilisés${est.quota ? ` sur ${size(est.quota)} permis` : ''}
+      <div class="bar"><i style="width:${pct}%"></i></div><small>${V.length} vidéo${V.length > 1 ? 's' : ''} · ${size(mine)}${V.some(v => v.deleted) ? ` · corbeille ${size(V.filter(v => v.deleted).reduce((s, v) => s + v.size, 0))}` : ''}</small></div>
+    <div class="stor"><b>${pers ? '🔒 Stockage protégé' : '⚠️ Stockage non protégé'}</b><br><small>${pers ? 'L’appareil ne videra pas tes vidéos pour faire de la place.' : 'Ajoute l’appli à l’écran d’accueil (Partager → Sur l’écran d’accueil) et ouvre-la de là : sinon, Safari peut effacer les vidéos si tu ne l’utilises pas pendant quelques semaines.'}</small></div>
+    <button class="opt" id="exportAll"><i>💾</i>Enregistrer toutes mes vidéos<span class="r">sauvegarde</span></button>
+    ${V.some(v => v.deleted) ? '<button class="opt" id="goTrash"><i>🗑</i>Vider la corbeille</button>' : ''}`);
+  $('exportAll').onclick = () => { closeSheet(); const ids = V.filter(v => !v.deleted).map(v => v.id); if (!ids.length) return toast('Aucune vidéo'); shareVideos(ids); if (ids.length > 10) toast('Le partage envoie 10 vidéos à la fois'); };
+  const gt = $('goTrash'); if (gt) gt.onclick = () => { closeSheet(); emptyTrash(); };
+};
+
+
+// ================= Comptes (sur l'appareil) =================
+const COLORS = ['#FF5A4E', '#FF8A3D', '#E6A700', '#2BB673', '#16A3B8', '#4C7DF0', '#8B5CF6', '#E0529C'];
+const users = () => { try { return JSON.parse(localStorage.getItem('vt-users') || '{}'); } catch (e) { return {}; } };
+const saveUsers = u => localStorage.setItem('vt-users', JSON.stringify(u));
+const keyOf = email => norm(email).trim();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+const unhex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+async function hashPass(pass, saltHex) {
+  const salt = saltHex ? unhex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' }, k, 256);
+  return { salt: hex(salt), hash: hex(bits) };
+}
+async function userId(email) { return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vt:' + keyOf(email)))).slice(0, 16); }
+const initials = n => n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+const avatar = (u, big) => `<span class="av" style="background:${u.color}">${esc(initials(u.name))}</span>`;
+function strength(p) { let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++; if (/\d/.test(p) && /[^A-Za-z0-9]/.test(p)) s++; else if (/\d|[^A-Za-z0-9]/.test(p)) s += .5; return Math.min(4, Math.floor(s)); }
+
+let mode = 'in';
+function setMode(m) {
+  mode = m; $('aTabs').dataset.m = m;
+  const up = m === 'up';
+  $('fName').classList.toggle('hide', !up); $('fPass2').classList.toggle('hide', !up); $('fStrength').classList.toggle('hide', !up);
+  $('aTitle').textContent = up ? 'Crée ton compte ✨' : 'Bon retour 👋';
+  $('aLead').textContent = up ? 'Quelques secondes et ta vidéothèque est prête.' : 'Connecte-toi pour retrouver tes vidéos.';
+  $('aGo').textContent = up ? 'Créer mon compte' : 'Se connecter';
+  $('aPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('aMsg').textContent = ''; document.querySelectorAll('.fld.err').forEach(f => f.classList.remove('err'));
+  renderAccts();
+}
+function renderAccts() {
+  const u = users(), list = Object.values(u);
+  $('aAccts').innerHTML = mode === 'in' && list.length ? list.map(x => `<button class="acct" data-em="${esc(x.email)}">${avatar(x)}<span><b>${esc(x.name)}</b><small>${esc(x.email)}</small></span></button>`).join('') : '';
+}
+$('aAccts').addEventListener('click', e => { const b = e.target.closest('[data-em]'); if (!b) return; $('aEmail').value = b.dataset.em; $('aPass').focus(); });
+$('aTabs').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
+document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = $(b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; $('aPass2').type = i.type; });
+$('aPass').addEventListener('input', () => {
+  if (mode !== 'up') return;
+  const s = strength($('aPass').value), cols = ['#FF6B60', '#FF8A3D', '#E6A700', '#34D399'];
+  $('fStrength').querySelectorAll('span').forEach((x, i) => x.style.background = i < s ? cols[s - 1] : '');
+  $('sTx').textContent = !$('aPass').value ? 'Au moins 8 caractères' : ['Trop faible', 'Faible', 'Moyen', 'Bon', 'Excellent'][s];
+});
+function fail(id, msg) { const f = $(id).closest('.fld'); f.classList.remove('err'); void f.offsetWidth; f.classList.add('err'); $('aMsg').textContent = msg; if (navigator.vibrate) navigator.vibrate([20, 40, 20]); }
+$('aForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  document.querySelectorAll('.fld.err').forEach(f => f.classList.remove('err')); $('aMsg').textContent = '';
+  const email = $('aEmail').value.trim(), pass = $('aPass').value, U = users(), k = keyOf(email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fail('aEmail', 'Entre un courriel valide');
+  if (!window.crypto || !crypto.subtle) return fail('aEmail', 'Ouvre l’appli par son adresse https pour te connecter');
+  const go = $('aGo'), label = go.textContent; go.disabled = true; go.innerHTML = '<span class="ring"></span>';
+  try {
+    if (mode === 'up') {
+      const name = $('aName').value.trim();
+      if (!name) return fail('aName', 'Entre ton prénom');
+      if (U[k]) return fail('aEmail', 'Un compte existe déjà avec ce courriel');
+      if (pass.length < 8) return fail('aPass', 'Le mot de passe doit avoir au moins 8 caractères');
+      if (pass !== $('aPass2').value) return fail('aPass2', 'Les mots de passe ne sont pas pareils');
+      const h = await hashPass(pass);
+      U[k] = { email, name, salt: h.salt, hash: h.hash, created: Date.now(), color: COLORS[Object.keys(U).length % COLORS.length], id: await userId(email) };
+      saveUsers(U);
+      await login(U[k], true);
+    } else {
+      const u = U[k];
+      if (!u) return fail('aEmail', 'Aucun compte avec ce courriel. Inscris-toi!');
+      const h = await hashPass(pass, u.salt);
+      if (h.hash !== u.hash) return fail('aPass', 'Mot de passe incorrect');
+      await login(u);
+    }
+  } finally { go.disabled = false; if (go.querySelector('.ring')) go.textContent = label; }
+});
+async function login(u, isNew) {
+  const store = $('aRemember').checked ? localStorage : sessionStorage;
+  localStorage.removeItem('vt-session'); sessionStorage.removeItem('vt-session');
+  store.setItem('vt-session', keyOf(u.email));
+  await enter(u);
+  $('aPass').value = ''; $('aPass2').value = '';
+  toast(isNew ? `Bienvenue ${u.name}! 🎉` : `Content de te revoir, ${u.name}`);
+}
+async function enter(u) {
+  USER = u; DB_NAME = 'videotheque-' + u.id; PKEY = 'vt-prefs-' + u.id; loadP();
+  thumbURL.forEach(x => URL.revokeObjectURL(x)); thumbURL.clear();
+  if (db) db.close();
+  try { db = await openDB(); V = await getAllMeta(); await autoPurge(); }
+  catch (e) { V = []; $('out').innerHTML = '<div class="empty"><b>Stockage indisponible</b><p>Ce navigateur bloque l’enregistrement (navigation privée?). Ouvre l’appli dans Safari normal.</p></div>'; }
+  if (P.album === 'trash' && !V.some(v => v.deleted)) P.album = 'all';
+  if (!['all', 'fav', 'recent', 'trash'].includes(P.album) && !P.albums.includes(P.album)) P.album = 'all';
+  $('me').innerHTML = avatar(u);
+  $('auth').classList.remove('on'); document.body.classList.remove('lock');
+  render(true); updateStorage();
+}
+function showAuth() {
+  $('auth').classList.add('on'); document.body.classList.add('lock');
+  setMode(Object.keys(users()).length ? 'in' : 'up');
+}
+function logout() {
+  localStorage.removeItem('vt-session'); sessionStorage.removeItem('vt-session');
+  if (db) { db.close(); db = null; }
+  V = []; USER = null; thumbURL.forEach(x => URL.revokeObjectURL(x)); thumbURL.clear();
+  $('out').innerHTML = ''; closeSheet(); exitSelect(); showAuth();
+}
+$('me').onclick = () => {
+  const u = USER, live = V.filter(v => !v.deleted);
+  sheet(`<div class="prof">${avatar(u)}<div><b>${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
+    <div class="stor"><b>${live.length} vidéo${live.length > 1 ? 's' : ''}</b> · ${size(live.reduce((s, v) => s + v.size, 0))}<br><small>Membre depuis le ${dateFR(u.created)}</small></div>
+    <button class="opt" id="mName"><i>✏️</i>Changer mon prénom</button>
+    <button class="opt" id="mPass"><i>🔑</i>Changer mon mot de passe</button>
+    <button class="opt" id="mOut"><i>🚪</i>Se déconnecter</button>
+    <button class="opt" id="mDel" style="color:#FF6B60"><i>⚠️</i>Supprimer mon compte</button>`);
+  $('mOut').onclick = () => { logout(); toast('Déconnecté'); };
+  $('mName').onclick = () => {
+    sheet(`<h3>Ton prénom</h3><input type="text" id="nIn" value="${esc(u.name)}" maxlength="40"><div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="nOk">OK</button></div>`);
+    $('nOk').onclick = () => { const n = $('nIn').value.trim(); if (!n) return; const U = users(); U[keyOf(u.email)].name = n; saveUsers(U); USER.name = n; $('me').innerHTML = avatar(USER); closeSheet(); toast('Prénom modifié'); };
+  };
+  $('mPass').onclick = () => {
+    sheet(`<h3>Nouveau mot de passe</h3><p>Entre ton mot de passe actuel, puis le nouveau.</p>
+      <input type="text" id="oP" placeholder="Mot de passe actuel" style="-webkit-text-security:disc" autocomplete="current-password">
+      <input type="text" id="nP" placeholder="Nouveau (8 caractères minimum)" style="-webkit-text-security:disc" autocomplete="new-password">
+      <div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="pOk2">Changer</button></div>`);
+    $('pOk2').onclick = async () => {
+      const U = users(), me = U[keyOf(u.email)];
+      if ((await hashPass($('oP').value, me.salt)).hash !== me.hash) return toast('Mot de passe actuel incorrect');
+      if ($('nP').value.length < 8) return toast('Au moins 8 caractères');
+      const h = await hashPass($('nP').value); me.salt = h.salt; me.hash = h.hash; saveUsers(U); closeSheet(); toast('Mot de passe changé 🔑');
+    };
+  };
+  $('mDel').onclick = () => {
+    sheet(`<h3>Supprimer ton compte?</h3><p>Ton compte et <b>toutes tes vidéos (${live.length})</b> seront effacés de cet appareil. Impossible d'annuler.</p>
+      <input type="text" id="dP" placeholder="Ton mot de passe pour confirmer" style="-webkit-text-security:disc">
+      <div class="row"><button class="btn alt" data-close>Annuler</button><button class="btn" id="dOk" style="background:#E5402E">Tout supprimer</button></div>`);
+    $('dOk').onclick = async () => {
+      const U = users(), me = U[keyOf(u.email)];
+      if ((await hashPass($('dP').value, me.salt)).hash !== me.hash) return toast('Mot de passe incorrect');
+      const name = DB_NAME; if (db) { db.close(); db = null; }
+      indexedDB.deleteDatabase(name); localStorage.removeItem(PKEY);
+      delete U[keyOf(u.email)]; saveUsers(U); logout(); toast('Compte supprimé');
+    };
+  };
+};
+
+// ================= Démarrage =================
+(async function start() {
+  const sp = $('splash');
+  const hideSplash = () => { if (reduce || sessionStorage.getItem('vt-seen')) return sp.remove(); sessionStorage.setItem('vt-seen', '1'); setTimeout(() => { sp.classList.add('go'); setTimeout(() => sp.remove(), 600); }, 900); };
+  const k = localStorage.getItem('vt-session') || sessionStorage.getItem('vt-session');
+  const u = k && users()[k];
+  if (u) await enter(u); else showAuth();
+  hideSplash();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
